@@ -62,9 +62,37 @@ namespace SolutionColors
             }
         }
 
+        /// <summary>
+        /// Returns true if the solution has at least one color assigned. A settings file that only
+        /// contains cleared entries (written when choosing "None") doesn't count as a custom color.
+        /// </summary>
         public static async Task<bool> SolutionHasCustomColorAsync()
         {
-            return File.Exists(await GetFileNameAsync());
+            if (!File.Exists(await GetFileNameAsync()))
+            {
+                return false;
+            }
+
+            if (_colorEntries == null)
+            {
+                await LoadColorsAsync();
+            }
+
+            return HasAnyColor(_colorEntries);
+        }
+
+        internal static bool HasAnyColor(IEnumerable<ColorEntry> entries)
+        {
+            return entries?.Any(entry => !string.IsNullOrEmpty(entry.Color)) == true;
+        }
+
+        /// <summary>
+        /// Determines whether the master color should be generated automatically. That is the case
+        /// in automatic mode, unless the master branch has its own color.
+        /// </summary>
+        internal static bool ShouldUseAutomaticMasterColor(bool autoMode, bool hasCustomColor, string masterColor)
+        {
+            return autoMode && (!hasCustomColor || string.IsNullOrEmpty(masterColor));
         }
 
         public static async Task<string> GetColorAsync(string branch)
@@ -432,6 +460,19 @@ namespace SolutionColors
             }
         }
 
+        /// <summary>
+        /// Removes the colors but keeps the solution's custom icon, which doesn't depend on a color.
+        /// </summary>
+        private static async Task RemoveColorizationAsync()
+        {
+            await RemoveUIAsync();
+
+            if (!VsShellUtilities.ShellIsShuttingDown && File.Exists(await GetFileNameAsync(isColor: false)))
+            {
+                await SetIconAsync();
+            }
+        }
+
         private static async Task SetUiColorAsync(bool trackTelemetry = true)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -450,12 +491,12 @@ namespace SolutionColors
 
             if (ShouldRemoveColorization(options.Coloration, currentBranch, masterColor, currentBranchHasColor, options.AutoMode))
             {
-                await RemoveUIAsync();
+                await RemoveColorizationAsync();
                 return;
             }
 
             Color colorMaster;
-            if (options.AutoMode == true && !hasCustomColor)
+            if (ShouldUseAutomaticMasterColor(options.AutoMode, hasCustomColor, masterColor))
             {
                 Solution sol = await VS.Solutions.GetCurrentSolutionAsync();
                 if (sol?.FullPath != null)
@@ -510,7 +551,7 @@ namespace SolutionColors
                     {
                         if (options.Coloration == Coloration.Branch)
                         {
-                            await RemoveUIAsync();
+                            await RemoveColorizationAsync();
                             return;
                         }
                         else

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 
@@ -33,6 +34,41 @@ public class ColorHelperTests
             autoMode);
 
         Assert.AreEqual(expected, actual);
+    }
+
+    [DataTestMethod]
+    [DataRow("", false)]
+    [DataRow("master:", false)]
+    [DataRow("master:|feature:", false)]
+    [DataRow("master:Blue", true)]
+    [DataRow("master:|feature:Blue", true)]
+    public void HasAnyColor_IgnoresClearedEntries(string lines, bool expected)
+    {
+        ColorEntry[] entries = lines.Split('|').Select(ColorEntry.Parse).Where(entry => entry != null).ToArray();
+
+        Assert.AreEqual(expected, ColorHelper.HasAnyColor(entries));
+    }
+
+    [TestMethod]
+    public void HasAnyColor_WithoutEntries_ReturnsFalse()
+    {
+        Assert.IsFalse(ColorHelper.HasAnyColor(null));
+    }
+
+    [DataTestMethod]
+    [DataRow(true, false, "", true)]
+    [DataRow(true, true, "", true)]
+    [DataRow(true, true, null, true)]
+    [DataRow(true, true, "Blue", false)]
+    [DataRow(false, false, "", false)]
+    [DataRow(false, true, "Blue", false)]
+    public void ShouldUseAutomaticMasterColor_ReturnsExpectedResult(
+        bool autoMode,
+        bool hasCustomColor,
+        string masterColor,
+        bool expected)
+    {
+        Assert.AreEqual(expected, ColorHelper.ShouldUseAutomaticMasterColor(autoMode, hasCustomColor, masterColor));
     }
 
     [DataTestMethod]
