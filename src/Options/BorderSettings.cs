@@ -15,6 +15,8 @@ namespace SolutionColors.Options
             get { return _borderDetails; }
             set { _borderDetails = value; }
         }
+
+        internal BorderSettings Clone() => new() { BorderDetails = BorderDetails.Clone() };
     }
 
     public class BorderDetails
@@ -24,5 +26,7 @@ namespace SolutionColors.Options
         public int WidthLeft { get; set; } = 3;
         public int WidthRight { get; set; } = 3;
         public int WidthTop { get; set; } = 3;
+
+        internal BorderDetails Clone() => (BorderDetails)MemberwiseClone();
     }
 }

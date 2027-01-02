@@ -26,10 +26,11 @@ namespace SolutionColors.Options
             {
                 using (BorderEditorDialog form = new())
                 {
-                    form.Borders = borderSettings;
+                    // The dialog edits the settings directly, so give it a copy that can be discarded on Cancel.
+                    form.Borders = borderSettings.Clone();
                     if (svc.ShowDialog(form) == DialogResult.OK)
                     {
-                        borderSettings = form.Borders;
+                        return form.Borders;
                     }
                 }
             }
